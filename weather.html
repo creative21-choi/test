@@ -1,53 +1,513 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Weather Example</title>
+  <title>주식시장 주식정보 흘러가는 현황판 앱</title>
   <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef3fb;
+      --panel: #ffffff;
+      --line: #d8e1f0;
+      --text: #13315c;
+      --subtext: #5f6f86;
+      --accent: #1f5ed6;
+      --accent-soft: rgba(31, 94, 214, 0.08);
+      --down: #1f5ed6;
+      --up: #d64545;
+      --shadow: 0 18px 40px rgba(28, 52, 84, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      margin-top: 50px;
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+      color: var(--text);
     }
-    #weather {
-      font-size: 24px;
+
+    .app {
+      width: min(1200px, calc(100% - 32px));
+      margin: 32px auto;
+      display: grid;
+      gap: 24px;
     }
-    h1 {
-      font-size: 32px;
+
+    .hero,
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 28px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 4vw, 42px);
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 16px;
+      color: var(--subtext);
+      line-height: 1.6;
+    }
+
+    .ticker-stack {
+      display: grid;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .ticker-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #fdfefe;
+    }
+
+    .ticker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--accent-soft);
+    }
+
+    .ticker-header strong {
+      font-size: 17px;
+    }
+
+    .speed-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(31, 94, 214, 0.15);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .ticker-window {
+      position: relative;
+      overflow: hidden;
+      padding: 14px 0;
+      background: #fff;
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      align-items: center;
+      gap: 18px;
+      will-change: transform;
+      animation-name: marquee;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    .ticker-window:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    .ticker-item {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      border-right: 1px solid var(--line);
+      white-space: nowrap;
+      min-width: 250px;
+    }
+
+    .ticker-item:last-child {
+      border-right: none;
+    }
+
+    .symbol {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .price {
+      font-size: 20px;
+      font-weight: 700;
+      color: #22334d;
+    }
+
+    .change {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .change.up {
+      color: var(--up);
+    }
+
+    .change.down {
+      color: var(--down);
+    }
+
+    .change.flat {
+      color: #6c7d96;
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--subtext);
+    }
+
+    .controls {
+      padding: 24px;
+    }
+
+    .controls h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 28px;
+    }
+
+    .controls > p {
+      margin-top: 0;
+      color: var(--subtext);
+      line-height: 1.6;
+    }
+
+    .forms {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .form-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      background: #fbfcff;
+    }
+
+    .form-card h3 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 20px;
+    }
+
+    .form-card p {
+      margin-top: 0;
+      color: var(--subtext);
+      font-size: 14px;
+    }
+
+    .field-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #22334d;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(31, 94, 214, 0.15);
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .ghost-btn {
+      background: #e9f0ff;
+      color: var(--accent);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .helper {
+      margin: 18px 0 0;
+      font-size: 13px;
+      color: var(--subtext);
+    }
+
+    @keyframes marquee {
+      from {
+        transform: translateX(0);
+      }
+      to {
+        transform: translateX(-50%);
+      }
+    }
+
+    @media (max-width: 960px) {
+      .forms {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        width: min(100% - 20px, 1200px);
+        margin: 20px auto;
+      }
+
+      .hero,
+      .controls {
+        padding: 18px;
+      }
+
+      .ticker-header {
+        gap: 10px;
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .ticker-item {
+        min-width: 220px;
+        padding: 10px 14px;
+      }
     }
   </style>
 </head>
 <body>
-  <h1>현재 날씨</h1>
-  <div id="weather">날씨 정보를 불러오는 중...</div>
+  <main class="app">
+    <section class="hero">
+      <h1>주식시장 주식정보 흘러가는 현황판 앱</h1>
+      <p>
+        빠른 속도, 중간 속도, 아주 느린 속도의 3개 시세창에서 시장 정보를 연속으로 확인할 수 있습니다.
+        아래 입력 칸에서 각 시세창에 표시할 종목명, 현재가, 등락률, 상태를 직접 추가해 보세요.
+      </p>
+
+      <div class="ticker-stack" id="tickerStack"></div>
+    </section>
+
+    <section class="controls">
+      <h2>시세 정보 입력</h2>
+      <p>
+        하단 입력 칸은 각 시세창마다 따로 제공됩니다. 입력 후 <strong>추가하기</strong>를 누르면 즉시 해당 현황판에 반영됩니다.
+      </p>
+      <div class="forms" id="formsContainer"></div>
+      <p class="helper">마우스를 시세창 위에 올리면 잠시 멈추며, 초기화 버튼으로 해당 줄의 기본 데이터를 복구할 수 있습니다.</p>
+    </section>
+  </main>
+
   <script>
-  // 위치 정보
-  const city = "서울";
-  const lat = 37.5665;
-  const lon = 126.9780;
-  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
-    .then(response => response.json())
-    .then(data => {
-      const weather = data.current_weather;
-      const temp = weather.temperature;
-      let icon = "";
-      if (temp >= 25) {
-        icon = "☀️"; // 더움
-      } else if (temp >= 10) {
-        icon = "🌤️"; // 보통
-      } else {
-        icon = "❄️"; // 추움
+    const boardConfigs = [
+      {
+        id: 'fast',
+        title: '빠른 시세창',
+        speedLabel: '빠르게 흐름',
+        duration: 14,
+        items: [
+          { symbol: '코스피', price: '2,715.88', change: '-1.42%', direction: 'down', note: '실시간 지수' },
+          { symbol: '나스닥', price: '18,444.61', change: '+0.84%', direction: 'up', note: '미국 기술주' },
+          { symbol: '삼성전자', price: '79,200', change: '-0.88%', direction: 'down', note: 'KRX 대표주' },
+          { symbol: '엔비디아', price: '928.54', change: '+2.16%', direction: 'up', note: 'AI 반도체' }
+        ]
+      },
+      {
+        id: 'medium',
+        title: '중간 시세창',
+        speedLabel: '중간 속도',
+        duration: 24,
+        items: [
+          { symbol: 'S&P 500', price: '5,281.77', change: '+0.33%', direction: 'up', note: '미국 대표지수' },
+          { symbol: '현대차', price: '243,500', change: '+1.12%', direction: 'up', note: '자동차 업종' },
+          { symbol: '비트코인 ETF', price: '61.92', change: '-0.21%', direction: 'down', note: 'ETF 참고값' },
+          { symbol: '원/달러', price: '1,332.40', change: '+0.14%', direction: 'up', note: '환율 흐름' }
+        ]
+      },
+      {
+        id: 'slow',
+        title: '아주 느린 시세창',
+        speedLabel: '아주 느리게 흐름',
+        duration: 36,
+        items: [
+          { symbol: '다우존스', price: '39,214.08', change: '-0.05%', direction: 'down', note: '산업 평균' },
+          { symbol: '코스닥', price: '872.31', change: '+0.72%', direction: 'up', note: '중소형 성장주' },
+          { symbol: '테슬라', price: '171.05', change: '-1.26%', direction: 'down', note: '전기차 대표주' },
+          { symbol: 'SK하이닉스', price: '183,700', change: '+2.43%', direction: 'up', note: '반도체 업종' }
+        ]
       }
-      document.getElementById('weather').innerHTML =
-        `<h1><strong>위치: ${city}</strong><br>` +
-        `온도: ${temp}°C ${icon}<br>` +
-        `풍속: ${weather.windspeed} km/h<br>` +
-        `날씨 코드: ${weather.weathercode}</h1>`;
-    })
-    .catch(() => {
-      document.getElementById('weather').innerText = '날씨 정보를 불러올 수 없습니다.';
+    ];
+
+    const initialBoards = boardConfigs.map(board => ({
+      ...board,
+      items: board.items.map(item => ({ ...item }))
+    }));
+
+    const tickerStack = document.getElementById('tickerStack');
+    const formsContainer = document.getElementById('formsContainer');
+
+    function getArrow(direction) {
+      if (direction === 'up') return '▲';
+      if (direction === 'down') return '▼';
+      return '•';
+    }
+
+    function buildTickerItem(item) {
+      return `
+        <div class="ticker-item">
+          <span class="symbol">${item.symbol}</span>
+          <span class="price">${item.price}</span>
+          <span class="change ${item.direction}">${getArrow(item.direction)} ${item.change}</span>
+          <span class="meta">${item.note}</span>
+        </div>
+      `;
+    }
+
+    function renderBoards() {
+      tickerStack.innerHTML = boardConfigs.map(board => {
+        const repeatedItems = [...board.items, ...board.items].map(buildTickerItem).join('');
+        return `
+          <article class="ticker-card">
+            <div class="ticker-header">
+              <strong>${board.title}</strong>
+              <span class="speed-chip">${board.speedLabel}</span>
+            </div>
+            <div class="ticker-window" aria-label="${board.title}">
+              <div class="ticker-track" style="animation-duration: ${board.duration}s;">
+                ${repeatedItems}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderForms() {
+      formsContainer.innerHTML = boardConfigs.map(board => `
+        <form class="form-card" data-board-id="${board.id}">
+          <h3>${board.title}</h3>
+          <p>${board.speedLabel}에 표시할 시세 정보를 입력하세요.</p>
+          <div class="field-grid">
+            <label>
+              종목명
+              <input name="symbol" type="text" placeholder="예: 애플" required>
+            </label>
+            <label>
+              현재가
+              <input name="price" type="text" placeholder="예: 187.21" required>
+            </label>
+            <label>
+              등락률
+              <input name="change" type="text" placeholder="예: +1.25%" required>
+            </label>
+            <label>
+              상태
+              <select name="direction">
+                <option value="up">상승</option>
+                <option value="down">하락</option>
+                <option value="flat">보합</option>
+              </select>
+            </label>
+            <label>
+              설명
+              <input name="note" type="text" placeholder="예: 전기차 대표주" required>
+            </label>
+          </div>
+          <div class="button-row">
+            <button type="submit" class="primary-btn">추가하기</button>
+            <button type="button" class="ghost-btn" data-reset="${board.id}">초기화</button>
+          </div>
+        </form>
+      `).join('');
+    }
+
+    function resetBoard(boardId) {
+      const sourceBoard = initialBoards.find(board => board.id === boardId);
+      const targetBoard = boardConfigs.find(board => board.id === boardId);
+      if (!sourceBoard || !targetBoard) return;
+
+      targetBoard.items = sourceBoard.items.map(item => ({ ...item }));
+      renderBoards();
+    }
+
+    formsContainer.addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.target.closest('form');
+      if (!form) return;
+
+      const boardId = form.dataset.boardId;
+      const board = boardConfigs.find(item => item.id === boardId);
+      if (!board) return;
+
+      const formData = new FormData(form);
+      const nextItem = {
+        symbol: formData.get('symbol').toString().trim(),
+        price: formData.get('price').toString().trim(),
+        change: formData.get('change').toString().trim(),
+        direction: formData.get('direction').toString(),
+        note: formData.get('note').toString().trim()
+      };
+
+      if (Object.values(nextItem).some(value => value.length === 0)) {
+        return;
+      }
+
+      board.items.push(nextItem);
+      renderBoards();
+      form.reset();
+      form.querySelector('input[name="symbol"]').focus();
     });
+
+    formsContainer.addEventListener('click', event => {
+      const button = event.target.closest('[data-reset]');
+      if (!button) return;
+      resetBoard(button.dataset.reset);
+    });
+
+    renderBoards();
+    renderForms();
   </script>
 </body>
 </html>
